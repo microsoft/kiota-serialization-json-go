@@ -3,6 +3,7 @@ package jsonserialization
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"testing"
 	"time"
 
@@ -739,4 +740,19 @@ func TestWriteUntypedJson(t *testing.T) {
 
 type TestStruct struct {
 	Key string `json:"key"`
+}
+
+func TestWriteAdditionalDataReturnsErrorWhenOtherKeysSucceed(t *testing.T) {
+	adlData := map[string]interface{}{
+		"bad": map[string]interface{}{"value": math.NaN()},
+		"a":   "a",
+		"b":   "b",
+		"c":   "c",
+	}
+	// Map iteration order is random, so repeat to cover the failing key not being last.
+	for i := 0; i < 20; i++ {
+		serializer := NewJsonSerializationWriter()
+		err := serializer.WriteAdditionalData(adlData)
+		assert.Error(t, err)
+	}
 }
