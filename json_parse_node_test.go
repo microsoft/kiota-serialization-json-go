@@ -17,6 +17,65 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+func TestJsonGetInt64StringPrecision(t *testing.T) {
+	cases := []struct {
+		input   string
+		want    int64
+		wantErr bool
+	}{
+		{"9007199254740993", 9007199254740993, false},
+		{"-9007199254740993", -9007199254740993, false},
+		{"9223372036854775807", 9223372036854775807, false},
+		{"-9223372036854775807", -9223372036854775807, false},
+		{"-9223372036854775808", -9223372036854775808, false},
+		{"9223372036854775808", 0, true},
+		{"-9223372036854775809", 0, true},
+		{"18446744073709551615", 0, true},
+		{"1", 1, false},
+		{"1.0", 1, false},
+		{"1e2", 100, false},
+		{"100000000000000000000e-20", 1, false},
+		{"-100000000000000000000e-20", -1, false},
+		{"100000000000000000000.0e-20", 1, false},
+		{"1.5", 0, true},
+		{"", 0, true},
+		{"abc", 0, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.input, func(t *testing.T) {
+			for _, collection := range []bool{false, true} {
+				t.Run(fmt.Sprintf("collection=%t", collection), func(t *testing.T) {
+					input := fmt.Sprintf("%q", tc.input)
+					if collection {
+						input = "[" + input + "]"
+					}
+					node, err := NewJsonParseNode([]byte(input))
+					require.NoError(t, err)
+					var value *int64
+					if collection {
+						var values []interface{}
+						values, err = node.GetCollectionOfPrimitiveValues("int64")
+						if err == nil {
+							require.Len(t, values, 1)
+							value = values[0].(*int64)
+						}
+					} else {
+						value, err = node.GetInt64Value()
+					}
+					if tc.wantErr {
+						require.Error(t, err)
+						assert.Nil(t, value)
+					} else {
+						require.NoError(t, err)
+						require.NotNil(t, value)
+						assert.Equal(t, tc.want, *value)
+					}
+				})
+			}
+		})
+	}
+}
+
 func TestTree(t *testing.T) {
 	source := "{\"someProp\": \"stringValue\",\"otherProp\": [1,2,3],\"objectProp\": {\"boolProp\": true}}"
 	sourceArray := []byte(source)
