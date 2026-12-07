@@ -900,9 +900,12 @@ func (w *JsonSerializationWriter) WriteAdditionalData(value map[string]interface
 			default:
 				err = w.WriteAnyValue(key, &value)
 			}
+			if err != nil {
+				return err
+			}
 		}
 	}
-	return err
+	return nil
 }
 
 // Reset sets the internal buffer to empty, allowing the writer to be reused.
