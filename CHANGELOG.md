@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.7](https://github.com/microsoft/kiota-serialization-json-go/compare/v1.1.6...v1.1.7) (2026-12-07)
+
+
+### Bug Fixes
+
+* preserve fractional seconds when serializing date-times ([f466ca6](https://github.com/microsoft/kiota-serialization-json-go/commit/f466ca6d438a3c5d44992e55120f24772e172704))
+* preserve fractional seconds when serializing date-times ([5481420](https://github.com/microsoft/kiota-serialization-json-go/commit/54814200933304c3ca9c580965d8c0edfb9e68f3))
+* preserve precision when reading int64 strings ([6059b9d](https://github.com/microsoft/kiota-serialization-json-go/commit/6059b9d1a04f21d5d3ccd0ebba953c2ca8bc67d5))
+* preserve precision when reading int64 strings ([4d437a6](https://github.com/microsoft/kiota-serialization-json-go/commit/4d437a663337836fde7a84401ae743d424fbd8ee))
+* return the first error from WriteAdditionalData ([bf806a4](https://github.com/microsoft/kiota-serialization-json-go/commit/bf806a4011707a1814c2ceccbad4fff02be69d4e))
+* return the first error from WriteAdditionalData ([c027f8f](https://github.com/microsoft/kiota-serialization-json-go/commit/c027f8fbdfbfe30781124b5b93aedce26b41d250))
+
 ## [1.1.6](https://github.com/microsoft/kiota-serialization-json-go/compare/v1.1.5...v1.1.6) (2026-11-26)
 
 
