@@ -46,7 +46,8 @@ func Marshal(v absser.Parsable) ([]byte, error) {
 
 	defer serializer.Close()
 
-	if err := v.Serialize(serializer); err != nil {
+	// WriteObjectValue adds the enclosing braces and runs the serialization hooks.
+	if err := serializer.WriteObjectValue("", v); err != nil {
 		return nil, err
 	}
 
