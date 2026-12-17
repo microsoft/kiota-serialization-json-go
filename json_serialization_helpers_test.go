@@ -111,3 +111,14 @@ func TestMarshalToNull(t *testing.T) {
 	assert.NoError(t, err)
 	assert.JSONEq(t, "null", string(b))
 }
+
+func TestMarshalWrapsModelPropertiesInObject(t *testing.T) {
+	id, location := "opaque", "Montreal"
+	entity := internal.NewTestEntity()
+	entity.SetId(&id)
+	entity.SetOfficeLocation(&location)
+
+	b, err := Marshal(entity)
+	assert.NoError(t, err)
+	assert.JSONEq(t, `{"id":"opaque","officeLocation":"Montreal"}`, string(b))
+}
