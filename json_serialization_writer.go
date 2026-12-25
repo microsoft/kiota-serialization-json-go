@@ -727,23 +727,28 @@ func (w *JsonSerializationWriter) WriteCollectionOfInt8Values(key string, collec
 
 // GetSerializedContent returns the resulting byte array from the serialization writer.
 func (w *JsonSerializationWriter) GetSerializedContent() ([]byte, error) {
-	trimmed := w.getWriter().Bytes()
-	buffLen := len(trimmed)
+	raw := w.getWriter().Bytes()
+	trimmed := make([]byte, 0, len(raw))
+	start := 0
 
-	for i := len(w.separatorIndices) - 1; i >= 0; i-- {
-		idx := w.separatorIndices[i]
-
-		if idx == buffLen-1 {
-			trimmed = trimmed[:idx]
-		} else if trimmed[idx+1] == byte(']') || trimmed[idx+1] == byte('}') {
-			trimmed = append(trimmed[:idx], trimmed[idx+1:]...)
+	// Copy the unchanged spans once, skipping trailing separators. Removing
+	// each separator from the original buffer would shift the entire suffix.
+	// This also keeps the buffered content and separator positions intact.
+	for i := 0; i < len(w.separatorIndices); {
+		first := w.separatorIndices[i]
+		last := first
+		i++
+		// Some composed values may contribute adjacent separators.
+		for i < len(w.separatorIndices) && w.separatorIndices[i] == last+1 {
+			last = w.separatorIndices[i]
+			i++
+		}
+		if last == len(raw)-1 || raw[last+1] == ']' || raw[last+1] == '}' {
+			trimmed = append(trimmed, raw[start:first]...)
+			start = last + 1
 		}
 	}
-
-	trimmedCopy := make([]byte, len(trimmed))
-	copy(trimmedCopy, trimmed)
-
-	return trimmedCopy, nil
+	return append(trimmed, raw[start:]...), nil
 }
 
 // WriteAnyValue an unknown value as a parameter.
