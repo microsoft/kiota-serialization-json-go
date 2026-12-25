@@ -66,6 +66,82 @@ func TestSerializeLargeObjectCollection(t *testing.T) {
 	require.Equal(t, expected, again)
 }
 
+func TestGetSerializedContentCompactsAdjacentSeparators(t *testing.T) {
+	cases := []struct {
+		name   string
+		chunks []string
+		want   string
+	}{
+		{
+			name:   "before_array_end",
+			chunks: []string{`["literal,,]}"`, "2", "", "]"},
+			want:   `["literal,,]}",2]`,
+		},
+		{
+			name:   "before_object_end",
+			chunks: []string{`{"literal":",,]}"`, `"number":2`, "", "}"},
+			want:   `{"literal":",,]}","number":2}`,
+		},
+		{
+			name:   "at_end_of_buffer",
+			chunks: []string{`["literal,,]}"`, "2]", "", ""},
+			want:   `["literal,,]}",2]`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			writer := NewJsonSerializationWriter()
+			defer writer.Close()
+
+			// Only commas emitted between chunks are tracked. Each input has
+			// a normal separator, two adjacent trailing separators, and
+			// literal commas and closing brackets that must remain unchanged.
+			for i, chunk := range tc.chunks {
+				if i > 0 {
+					writer.writePropertySeparator()
+				}
+				writer.writeRawValue(chunk)
+			}
+			raw := writer.getWriter().String()
+			indices := append([]int(nil), writer.separatorIndices...)
+
+			result, err := writer.GetSerializedContent()
+			require.NoError(t, err)
+			require.Equal(t, tc.want, string(result))
+			require.True(t, json.Valid(result))
+			require.Equal(t, raw, writer.getWriter().String())
+			require.Equal(t, indices, writer.separatorIndices)
+
+			// A caller can modify the returned slice without affecting later reads.
+			result[0] = ' '
+			again, err := writer.GetSerializedContent()
+			require.NoError(t, err)
+			require.Equal(t, tc.want, string(again))
+		})
+	}
+}
+
+func TestGetSerializedContentCompactsComposedCollectionSeparators(t *testing.T) {
+	writer := NewJsonSerializationWriter()
+	defer writer.Close()
+
+	value := "literal,,]}"
+	first := internal.NewUnionTypeMock()
+	first.SetStringValue(&value)
+	// Unset composed values write no bytes. When these occur at the end of
+	// a collection, the collection writer still emits a separator for each.
+	collection := []absser.Parsable{first, internal.NewUnionTypeMock(), internal.NewUnionTypeMock()}
+	require.NoError(t, writer.WriteCollectionOfObjectValues("", collection))
+	require.Equal(t, `["literal,,]}",,,]`, writer.getWriter().String())
+
+	for i := 0; i < 2; i++ {
+		result, err := writer.GetSerializedContent()
+		require.NoError(t, err)
+		require.Equal(t, `["literal,,]}"]`, string(result))
+		require.True(t, json.Valid(result))
+	}
+}
+
 func BenchmarkSerializeObjectCollection(b *testing.B) {
 	factory := absser.DefaultSerializationWriterFactoryInstance.ContentTypeAssociatedFactories
 	old, hadOld := factory["application/json"]
