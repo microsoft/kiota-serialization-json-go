@@ -177,9 +177,15 @@ func (w *JsonSerializationWriter) WriteInt64Value(key string, value *int64) erro
 
 // WriteFloat32Value writes a Float32 value to underlying the byte array.
 func (w *JsonSerializationWriter) WriteFloat32Value(key string, value *float32) error {
+	if key != "" && value != nil {
+		w.writePropertyName(key)
+	}
 	if value != nil {
-		cast := float64(*value)
-		return w.WriteFloat64Value(key, &cast)
+		// Formatting as a 64-bit float would expose the float32 rounding error, e.g. 0.10000000149011612 for 0.1.
+		w.writeRawValue(strconv.FormatFloat(float64(*value), 'f', -1, 32))
+	}
+	if key != "" && value != nil {
+		w.writePropertySeparator()
 	}
 	return nil
 }
