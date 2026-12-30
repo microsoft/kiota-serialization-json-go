@@ -182,6 +182,28 @@ func TestWriteByteValue(t *testing.T) {
 }
 
 // ByteArray values are encoded to Base64 when stored
+func TestWriteFloat32Value(t *testing.T) {
+	cases := []struct {
+		value    float32
+		expected string
+	}{
+		{0.1, "0.1"},
+		{-19.99, "-19.99"},
+		{1.5, "1.5"},
+		{3, "3"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.expected, func(t *testing.T) {
+			serializer := NewJsonSerializationWriter()
+			require.NoError(t, serializer.WriteFloat32Value("key", &tc.value))
+			require.NoError(t, serializer.WriteCollectionOfFloat32Values("keys", []float32{tc.value}))
+			result, err := serializer.GetSerializedContent()
+			require.NoError(t, err)
+			assert.Equal(t, fmt.Sprintf("\"key\":%s,\"keys\":[%s]", tc.expected, tc.expected), string(result))
+		})
+	}
+}
+
 func TestWriteByteArrayValue(t *testing.T) {
 	serializer := NewJsonSerializationWriter()
 	value := []byte("SerialWriter")
