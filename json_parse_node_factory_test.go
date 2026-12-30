@@ -21,3 +21,12 @@ func TestInvalidContentShouldFail(t *testing.T) {
 	assert.Error(t, err)
 	assert.Nil(t, parseNode)
 }
+
+func TestNullContentWithBackingStore(t *testing.T) {
+	factory := absser.NewParseNodeProxyFactory(NewJsonParseNodeFactory(), nil, nil)
+	parseNode, err := factory.GetRootParseNode("application/json", []byte("null"))
+	assert.NoError(t, err)
+	result, err := parseNode.GetObjectValue(absser.CreateUntypedNodeFromDiscriminatorValue)
+	assert.NoError(t, err)
+	assert.Nil(t, result)
+}

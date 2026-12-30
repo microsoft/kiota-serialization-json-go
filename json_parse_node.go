@@ -912,19 +912,31 @@ func (n *JsonParseNode) GetRawValue() (interface{}, error) {
 }
 
 func (n *JsonParseNode) GetOnBeforeAssignFieldValues() absser.ParsableAction {
+	if isNil(n) {
+		return nil
+	}
 	return n.onBeforeAssignFieldValues
 }
 
 func (n *JsonParseNode) SetOnBeforeAssignFieldValues(action absser.ParsableAction) error {
+	if isNil(n) {
+		return nil
+	}
 	n.onBeforeAssignFieldValues = action
 	return nil
 }
 
 func (n *JsonParseNode) GetOnAfterAssignFieldValues() absser.ParsableAction {
+	if isNil(n) {
+		return nil
+	}
 	return n.onAfterAssignFieldValues
 }
 
 func (n *JsonParseNode) SetOnAfterAssignFieldValues(action absser.ParsableAction) error {
+	if isNil(n) {
+		return nil
+	}
 	n.onAfterAssignFieldValues = action
 	return nil
 }
